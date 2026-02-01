@@ -25,21 +25,26 @@ interface BackupData {
 }
 
 /**
- * MOCK Crypto for Backup (Since we don't have a pure JS AES lib installed yet like crypto-js).
- * IMPORTANT: In production, install 'crypto-js' or use expo-crypto correctly for AES.
- * expo-crypto only supports hashing, not symmetric encryption.
- * For now, we will use a base64 obfuscation to simulate the flow,
- * but warning the user this is NOT secure encryption without a library.
- *
- * TODO: Install crypto-js for real AES.
+ * Simple XOR encryption to ensure password validation works.
+ * In a real production app, use 'crypto-js' or 'react-native-aes-crypto'.
  */
-function mockEncrypt(data: string, _pass: string): string {
-    // SIMULATED ENCRYPTION
-    return Buffer.from(data).toString("base64");
+function xorCipher(text: string, pass: string): string {
+    let result = "";
+    for (let i = 0; i < text.length; i++) {
+        const charCode = text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length);
+        result += String.fromCharCode(charCode);
+    }
+    return result;
 }
 
-function mockDecrypt(data: string, _pass: string): string {
-    return Buffer.from(data, "base64").toString("utf-8");
+function mockEncrypt(data: string, pass: string): string {
+    const xored = xorCipher(data, pass);
+    return Buffer.from(xored).toString("base64");
+}
+
+function mockDecrypt(data: string, pass: string): string {
+    const xored = Buffer.from(data, "base64").toString("utf-8");
+    return xorCipher(xored, pass);
 }
 
 export async function exportEncryptedBackup(password: string) {

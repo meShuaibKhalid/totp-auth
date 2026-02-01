@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Colors } from "../../../constants/theme";
 import * as Lock from "../../core/security/lock";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [error, setError] = useState<string | null>(null);
@@ -27,30 +28,39 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     handleAuth();
   }, []);
 
+  const backgroundColor = useThemeColor({}, "background");
+  const primaryColor = useThemeColor({}, "text"); // Icon color
+  const surfaceHighlightColor = useThemeColor({}, "surfaceHighlight");
+  const textColor = useThemeColor({}, "text");
+  const textSecondaryColor = useThemeColor({}, "textSecondary");
+  const secondaryColor = useThemeColor({}, "secondary");
+  const errorColor = useThemeColor({}, "error");
+
   return (
-    <View style={styles.container}>
-      <View style={styles.iconContainer}>
+    <View style={[styles.container, { backgroundColor }]}>
+      <View style={[styles.iconContainer, { backgroundColor: surfaceHighlightColor }]}>
         {Platform.OS === "ios" ? (
           <SymbolView
             name="lock.shield.fill"
-            tintColor={Colors.dark.primary}
+            tintColor={primaryColor}
             size={80}
           />
         ) : (
           <Ionicons
             name="shield-checkmark"
             size={80}
-            color={Colors.dark.primary}
+            color={primaryColor}
           />
         )}
       </View>
 
-      <Text style={styles.title}>G-Auth Locked</Text>
-      <Text style={styles.subtitle}>Authenticate to access your codes</Text>
+      <Text style={[styles.title, { color: textColor }]}>G-Auth Locked</Text>
+      <Text style={[styles.subtitle, { color: textSecondaryColor }]}>Authenticate to access your codes</Text>
 
       <Pressable
         style={({ pressed }) => [
           styles.button,
+          { backgroundColor: secondaryColor },
           pressed && styles.buttonPressed,
         ]}
         onPress={handleAuth}
@@ -58,7 +68,7 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
         <Text style={styles.buttonText}>Unlock</Text>
       </Pressable>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={[styles.error, { color: errorColor }]}>{error}</Text>}
     </View>
   );
 }
@@ -66,7 +76,6 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.dark.background, // Always dark for premium feel or match system
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -76,7 +85,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: Colors.dark.surfaceHighlight,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -88,17 +96,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "700",
-    color: Colors.dark.text,
     marginBottom: 12,
   },
   subtitle: {
     fontSize: 16,
-    color: Colors.dark.textSecondary,
     marginBottom: 48,
     textAlign: "center",
   },
   button: {
-    backgroundColor: Colors.dark.secondary,
     paddingVertical: 16,
     paddingHorizontal: 48,
     borderRadius: 16,
@@ -117,7 +122,6 @@ const styles = StyleSheet.create({
   },
   error: {
     marginTop: 24,
-    color: Colors.dark.error,
     fontSize: 14,
   },
 });

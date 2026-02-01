@@ -12,16 +12,17 @@ import Animated, {
 import { Colors } from "../../../constants/theme";
 import { Account } from "../../core/accounts";
 import * as TOTP from "../../core/security/totp";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 interface Props {
   account: Account;
+  onLongPress?: () => void;
 }
 
-export default function AccountRow({ account }: Props) {
+export default function AccountRow({ account, onLongPress }: Props) {
   const [code, setCode] = useState("000 000");
   const [remaining, setRemaining] = useState(30);
   const [progress, setProgress] = useState(1);
-
   const progressAnim = useSharedValue(1);
 
   const update = () => {
@@ -70,39 +71,56 @@ export default function AccountRow({ account }: Props) {
     };
   });
 
+  const surfaceColor = useThemeColor({}, "surface");
+  const borderColor = useThemeColor({}, "border");
+  const surfaceHighlightColor = useThemeColor({}, "surfaceHighlight");
+  const textColor = useThemeColor({}, "text");
+  const textSecondaryColor = useThemeColor({}, "textSecondary");
+  const textTertiaryColor = useThemeColor({}, "textTertiary");
+  const primaryColor = useThemeColor({}, "text"); // Was primary/slate, now text
+  const errorColor = useThemeColor({}, "error");
+  const secondaryColor = useThemeColor({}, "secondary");
+  const codeColor = useThemeColor({}, "tint");
+
   return (
-    <Pressable style={styles.container} onPress={copyToClipboard}>
+    <Pressable 
+      style={[styles.container, { backgroundColor: surfaceColor, borderColor }]} 
+      onPress={copyToClipboard}
+      onLongPress={onLongPress}
+      delayLongPress={500}
+    >
       <View style={styles.header}>
-        <View style={styles.iconPlaceholder}>
-          <Text style={styles.iconText}>
+        <View style={[styles.iconPlaceholder, { backgroundColor: surfaceHighlightColor }]}>
+          <Text style={[styles.iconText, { color: textColor }]}>
             {account.issuer?.charAt(0) || "?"}
           </Text>
         </View>
         <View style={styles.info}>
-          <Text style={styles.issuer}>{account.issuer}</Text>
-          <Text style={styles.label}>{account.label}</Text>
+          <Text style={[styles.issuer, { color: textSecondaryColor }]}>{account.issuer}</Text>
+          <Text style={[styles.label, { color: textColor }]}>{account.label}</Text>
         </View>
       </View>
 
       <View style={styles.codeContainer}>
-        <Text style={styles.code}>{code}</Text>
+        <Text style={[styles.code, { color: codeColor }]}>{code}</Text>
       </View>
 
       <View style={styles.footer}>
         <View style={styles.timerContainer}>
-          <Text style={[styles.timerText, remaining < 5 && styles.timerUrgent]}>
+          <Text style={[styles.timerText, { color: textTertiaryColor }, remaining < 5 && { color: errorColor, fontWeight: 'bold' }]}>
             {remaining}s
           </Text>
         </View>
       </View>
 
       {/* Progress Bar (Since we assume no SVG for ring yet) */}
-      <View style={styles.progressTrack}>
+      <View style={[styles.progressTrack, { backgroundColor: surfaceHighlightColor }]}>
         <Animated.View
           style={[
             styles.progressBar,
             animatedStyle,
-            remaining < 5 && styles.progressUrgent,
+            { backgroundColor: secondaryColor },
+            remaining < 5 && { backgroundColor: errorColor },
           ]}
         />
       </View>
@@ -112,12 +130,10 @@ export default function AccountRow({ account }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.dark.surface,
     borderRadius: 16,
     padding: 20,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -135,13 +151,11 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: Colors.dark.surfaceHighlight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   iconText: {
-    color: Colors.dark.text,
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -149,12 +163,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   issuer: {
-    color: Colors.dark.textSecondary,
     fontSize: 14,
     fontWeight: "500",
   },
   label: {
-    color: Colors.dark.text,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -165,7 +177,6 @@ const styles = StyleSheet.create({
   code: {
     fontSize: 32,
     fontWeight: "800", // Monospaced feel
-    color: Colors.dark.primary, // Pure white/slate
     letterSpacing: 2,
     fontVariant: ["tabular-nums"],
   },
@@ -179,11 +190,9 @@ const styles = StyleSheet.create({
   },
   timerText: {
     fontSize: 14,
-    color: Colors.dark.textTertiary,
     fontVariant: ["tabular-nums"],
   },
   timerUrgent: {
-    color: Colors.dark.error,
     fontWeight: "bold",
   },
   progressTrack: {
@@ -192,13 +201,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 4,
-    backgroundColor: Colors.dark.surfaceHighlight,
   },
   progressBar: {
     height: "100%",
-    backgroundColor: Colors.dark.secondary,
   },
   progressUrgent: {
-    backgroundColor: Colors.dark.error,
+    // handled inline
   },
 });

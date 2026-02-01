@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
     SECRETS: "g_auth_secrets_v1",
     APP_LOCK_PIN: "g_auth_pin_v1",
     BIOMETRIC_PREF: "g_auth_bio_enabled",
+    THEME_MODE: "g_auth_theme_pref",
 };
 
 /**

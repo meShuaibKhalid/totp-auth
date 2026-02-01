@@ -8,10 +8,14 @@ import { Colors } from "@/constants/theme";
 import * as Accounts from "@/src/core/accounts";
 import AccountRow from "@/src/ui/components/AccountRow";
 import { Pressable } from "react-native";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { ActionSheet } from "@/components/ui/action-sheet";
 
 export default function HomeScreen() {
   const [accounts, setAccounts] = useState<Accounts.Account[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [actionSheetVisible, setActionSheetVisible] = useState(false);
+  const [selectedAccount, setSelectedAccount] = useState<Accounts.Account | null>(null);
   const router = useRouter();
 
   const loadData = async () => {
@@ -35,15 +39,38 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  const handleLongPress = (account: Accounts.Account) => {
+    setSelectedAccount(account);
+    setActionSheetVisible(true);
+  };
+
+  const handleDelete = async () => {
+    if (!selectedAccount) return;
+    try {
+      await Accounts.deleteAccount(selectedAccount.id);
+      setActionSheetVisible(false);
+      loadData(); // Reload list
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
+  const tintColor = useThemeColor({}, "tint");
+  const secondaryColor = useThemeColor({}, "secondary");
+  const textSecondaryColor = useThemeColor({}, "textSecondary");
+  const textTertiaryColor = useThemeColor({}, "textTertiary");
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor }]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Authenticator</Text>
+        <Text style={[styles.headerTitle, { color: textColor }]}>Authenticator</Text>
         <Pressable style={styles.settingsBtn}>
           <Ionicons
             name="settings-outline"
             size={24}
-            color={Colors.dark.text}
+            color={textColor}
           />
         </Pressable>
       </View>
@@ -51,13 +78,18 @@ export default function HomeScreen() {
       <FlatList
         data={accounts}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <AccountRow account={item} />}
+        renderItem={({ item }) => (
+          <AccountRow 
+            account={item} 
+            onLongPress={() => handleLongPress(item)} 
+          />
+        )}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Colors.dark.text}
+            tintColor={textColor}
           />
         }
         ListEmptyComponent={
@@ -65,10 +97,10 @@ export default function HomeScreen() {
             <Ionicons
               name="shield-checkmark-outline"
               size={64}
-              color={Colors.dark.textTertiary}
+              color={textTertiaryColor}
             />
-            <Text style={styles.emptyText}>No accounts yet</Text>
-            <Text style={styles.emptySubtext}>
+            <Text style={[styles.emptyText, { color: textColor }]}>No accounts yet</Text>
+            <Text style={[styles.emptySubtext, { color: textSecondaryColor }]}>
               Add detailed security to your apps.
             </Text>
           </View>
@@ -77,7 +109,7 @@ export default function HomeScreen() {
 
       {/* FAB */}
       <Pressable
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: secondaryColor, shadowColor: secondaryColor }]}
         onPress={() => {
           // Navigate to Scan or Add
           router.push("/modal"); // Temporary
@@ -85,6 +117,20 @@ export default function HomeScreen() {
       >
         <Ionicons name="add" size={32} color="#FFF" />
       </Pressable>
+
+      <ActionSheet
+        visible={actionSheetVisible}
+        onClose={() => setActionSheetVisible(false)}
+        title={`Manage ${selectedAccount?.label || "Account"}`}
+        options={[
+          {
+            label: "Delete Account",
+            isDestructive: true,
+            icon: "trash-outline",
+            onPress: handleDelete,
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 }
@@ -92,7 +138,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
   },
   header: {
     flexDirection: "row",
@@ -104,7 +149,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 28,
     fontWeight: "bold",
-    color: Colors.dark.text,
   },
   settingsBtn: {
     padding: 8,
@@ -123,11 +167,9 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 20,
     fontWeight: "bold",
-    color: Colors.dark.text,
   },
   emptySubtext: {
     fontSize: 16,
-    color: Colors.dark.textSecondary,
     textAlign: "center",
     marginTop: 8,
   },
@@ -138,10 +180,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.dark.secondary, // Blue
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: Colors.dark.secondary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 10,

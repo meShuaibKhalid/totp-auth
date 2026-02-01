@@ -17,8 +17,19 @@ import {
 import * as Backup from "../../src/core/backup";
 import * as Lock from "../../src/core/security/lock";
 
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { ThemePreference, useTheme } from "@/src/context/ThemeContext";
+import { ActionSheet } from "@/components/ui/action-sheet";
+import { PasswordRequestModal } from "@/components/ui/password-request-modal";
+
 export default function SettingsScreen() {
-  const [lockType, setLockType] = useState<Lock.LockType>("bio");
+  const { themePreference, setThemePreference } = useTheme();
+  const [lockType, setLockType] = useState<Lock.LockType>("none");
+  const [themeSheetVisible, setThemeSheetVisible] = useState(false);
+  const [lockSheetVisible, setLockSheetVisible] = useState(false);
+  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
+  const [modalMode, setModalMode] = useState<"export" | "import">("export");
+  const [importUri, setImportUri] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -27,16 +38,7 @@ export default function SettingsScreen() {
   );
 
   const handleLockTypeChange = () => {
-    Alert.alert("App Lock Method", "Choose how you want to secure the app", [
-      { text: "Biometrics (FaceID/TouchID)", onPress: () => updateLock("bio") },
-      { text: "Device Passcode", onPress: () => updateLock("pin") },
-      {
-        text: "None (Not Recommended)",
-        style: "destructive",
-        onPress: () => updateLock("none"),
-      },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    setLockSheetVisible(true);
   };
 
   const updateLock = async (type: Lock.LockType) => {
@@ -44,33 +46,28 @@ export default function SettingsScreen() {
     setLockType(type);
   };
 
-  const handleExport = () => {
-    // In a real app, use a proper Modal or Screen for password input.
-    // Alert.prompt is iOS only. For cross-platform, we need a UI.
-    // For this step, we'll use a hardcoded demo flow or assume iOS for the prompt,
-    // but to be safe cross-platform, we'll just use a default password or mock it
-    // since I cannot easily inject a modal here without refactoring.
-    // ACTUALLY: Let's assume the user knows "Alert.prompt" key limitations on Android.
-    // I will implement a "Default" export for now to prove the file system works,
-    // or just ask the user "Use default password '1234'?"
+  const handleThemeChange = () => {
+    setThemeSheetVisible(true);
+  };
 
-    Alert.alert(
-      "Export Backup",
-      'Encryption password will be "1234" for this demo. In production, use a custom password.',
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Export",
-          onPress: async () => {
-            try {
-              await Backup.exportEncryptedBackup("1234");
-            } catch (e) {
-              Alert.alert("Export Failed", String(e));
-            }
-          },
-        },
-      ],
-    );
+  const getThemeLabel = () => {
+    if (themePreference === "light") return "Light";
+    if (themePreference === "dark") return "Dark";
+    return "System";
+  };
+
+  const handleExport = () => {
+    setModalMode("export");
+    setPasswordModalVisible(true);
+  };
+
+  const executeExport = async (password: string) => {
+    try {
+      await Backup.exportEncryptedBackup(password);
+      setPasswordModalVisible(false);
+    } catch (e) {
+      Alert.alert("Export Failed", String(e));
+    }
   };
 
   const handleImport = async () => {
@@ -82,31 +79,23 @@ export default function SettingsScreen() {
 
       if (result.canceled) return;
 
-      Alert.alert(
-        "Restore Backup",
-        'Enter password for this backup (Use "1234" for demo exports)',
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Restore",
-            onPress: async () => {
-              // Mocking password input as '1234' again due to UI limitations of this turn
-              // In real app: Show a Modal with TextInput
-              try {
-                const count = await Backup.importEncryptedBackup(
-                  result.assets[0].uri,
-                  "1234",
-                );
-                Alert.alert("Success", `Restored ${count} accounts.`);
-              } catch (e) {
-                Alert.alert("Error", "Failed to restore. Check password.");
-              }
-            },
-          },
-        ],
-      );
+      setImportUri(result.assets[0].uri);
+      setModalMode("import");
+      setPasswordModalVisible(true);
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const executeImport = async (password: string) => {
+    if (!importUri) return;
+
+    try {
+      const count = await Backup.importEncryptedBackup(importUri, password);
+      setPasswordModalVisible(false);
+      Alert.alert("Success", `Restored ${count} accounts.`);
+    } catch (e) {
+      Alert.alert("Error", "Failed to restore. Check password.");
     }
   };
 
@@ -124,13 +113,25 @@ export default function SettingsScreen() {
     return "Disabled";
   };
 
+  const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
+  
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { backgroundColor }]}>
       <View style={styles.header}>
         <ThemedText type="title">Settings</ThemedText>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        <Section title="Appearance">
+          <SettingsItem
+            icon="color-palette"
+            label="Theme"
+            value={getThemeLabel()}
+            onPress={handleThemeChange}
+          />
+        </Section>
+
         <Section title="Security">
           <SettingsItem
             icon="finger-print"
@@ -166,6 +167,62 @@ export default function SettingsScreen() {
           />
         </Section>
       </ScrollView>
+
+      <ActionSheet
+        visible={themeSheetVisible}
+        onClose={() => setThemeSheetVisible(false)}
+        title="Choose Theme"
+        options={[
+          { 
+            label: "System Default", 
+            onPress: () => setThemePreference("system"),
+            icon: "settings-outline"
+          },
+          { 
+            label: "Light Mode", 
+            onPress: () => setThemePreference("light"),
+            icon: "sunny-outline"
+          },
+          { 
+            label: "Dark Mode", 
+            onPress: () => setThemePreference("dark"),
+            icon: "moon-outline" 
+          },
+        ]}
+      />
+
+      <ActionSheet
+        visible={lockSheetVisible}
+        onClose={() => setLockSheetVisible(false)}
+        title="App Lock Method"
+        options={[
+          { 
+            label: "Biometrics (FaceID/TouchID)", 
+            onPress: () => updateLock("bio"),
+            icon: "finger-print-outline"
+          },
+          { 
+            label: "Device Passcode", 
+            onPress: () => updateLock("pin"),
+            icon: "keypad-outline"
+          },
+          { 
+            label: "None", 
+            onPress: () => updateLock("none"),
+            isDestructive: true,
+            icon: "lock-open-outline"
+          },
+        ]}
+      />
+      
+      <PasswordRequestModal
+        visible={passwordModalVisible}
+        onClose={() => setPasswordModalVisible(false)}
+        onSubmit={modalMode === "export" ? executeExport : executeImport}
+        title={modalMode === "export" ? "Set Backup Password" : "Enter Backup Password"}
+        subtitle={modalMode === "export" ? "This password will be required to restore your accounts." : "Enter the password used to encrypt this backup."}
+        submitLabel={modalMode === "export" ? "Export" : "Restore"}
+      />
     </ThemedView>
   );
 }
@@ -177,10 +234,13 @@ function Section({
   title: string;
   children: React.ReactNode;
 }) {
+  const sectionTitleColor = useThemeColor({}, "textTertiary");
+  const backgroundColor = useThemeColor({}, "surface");
+
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
-      <View style={styles.sectionContent}>{children}</View>
+      <Text style={[styles.sectionTitle, { color: sectionTitleColor }]}>{title.toUpperCase()}</Text>
+      <View style={[styles.sectionContent, { backgroundColor }]}>{children}</View>
     </View>
   );
 }
@@ -196,28 +256,37 @@ function SettingsItem({
   value?: string;
   onPress?: () => void;
 }) {
+  const backgroundColor = useThemeColor({}, "surface");
+  const pressedColor = useThemeColor({}, "surfaceHighlight");
+  const textColor = useThemeColor({}, "text");
+  const textSecondaryColor = useThemeColor({}, "textSecondary");
+  const iconColor = useThemeColor({}, "text");
+  const iconBgColor = useThemeColor({}, "surfaceHighlight");
+  const borderColor = useThemeColor({}, "border");
+
   return (
     <Pressable
       style={({ pressed }) => [
         styles.item,
-        pressed && { backgroundColor: Colors.dark.surfaceHighlight },
+        { borderBottomColor: borderColor },
+        pressed && { backgroundColor: pressedColor },
       ]}
       onPress={onPress}
       disabled={!onPress}
     >
       <View style={styles.itemLeft}>
-        <View style={styles.iconBox}>
-          <Ionicons name={icon} size={20} color={Colors.dark.text} />
+        <View style={[styles.iconBox, { backgroundColor: iconBgColor }]}>
+          <Ionicons name={icon} size={20} color={iconColor} />
         </View>
-        <Text style={styles.itemLabel}>{label}</Text>
+        <Text style={[styles.itemLabel, { color: textColor }]}>{label}</Text>
       </View>
       <View style={styles.itemRight}>
-        {value && <Text style={styles.itemValue}>{value}</Text>}
+        {value && <Text style={[styles.itemValue, { color: textSecondaryColor }]}>{value}</Text>}
         {onPress && (
           <Ionicons
             name="chevron-forward"
             size={16}
-            color={Colors.dark.textTertiary}
+            color={useThemeColor({}, "textTertiary")}
           />
         )}
       </View>
@@ -228,7 +297,6 @@ function SettingsItem({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
   },
   header: {
     padding: 24,
@@ -244,12 +312,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.dark.textTertiary,
     marginBottom: 12,
     letterSpacing: 1,
   },
   sectionContent: {
-    backgroundColor: Colors.dark.surface,
     borderRadius: 16,
     overflow: "hidden",
   },
@@ -259,7 +325,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.dark.border,
   },
   itemLeft: {
     flexDirection: "row",
@@ -269,14 +334,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: Colors.dark.surfaceHighlight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   itemLabel: {
     fontSize: 16,
-    color: Colors.dark.text,
   },
   itemRight: {
     flexDirection: "row",
@@ -285,6 +348,5 @@ const styles = StyleSheet.create({
   },
   itemValue: {
     fontSize: 16,
-    color: Colors.dark.textSecondary,
   },
 });

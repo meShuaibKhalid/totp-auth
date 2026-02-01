@@ -9,6 +9,7 @@ import { ThemedView } from "@/components/themed-view";
 import { Colors } from "@/constants/theme";
 import * as Accounts from "@/src/core/accounts";
 import * as TOTP from "@/src/core/security/totp";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 export default function AddAccountScreen() {
   const router = useRouter();
@@ -98,6 +99,18 @@ export default function AddAccountScreen() {
     );
   }
 
+  const iconColor = useThemeColor({}, "text");
+  const iconBoxBg = useThemeColor({}, "surfaceHighlight");
+  const textColor = useThemeColor({}, "text");
+  const textSecondaryColor = useThemeColor({}, "textSecondary");
+  const borderColor = useThemeColor({}, "border");
+  const surfaceColor = useThemeColor({}, "surface");
+  const inputBg = useThemeColor({}, "surface");
+  const inputColor = useThemeColor({}, "text");
+  const inputBorder = useThemeColor({}, "border");
+  const saveBtnBg = useThemeColor({}, "secondary");
+  const arrowColor = useThemeColor({}, "textTertiary");
+
   if (manualMode) {
     return (
       <ThemedView style={styles.container}>
@@ -106,7 +119,7 @@ export default function AddAccountScreen() {
             onPress={() => setManualMode(false)}
             style={{ marginBottom: 16 }}
           >
-            <Ionicons name="arrow-back" size={24} color={Colors.dark.text} />
+            <Ionicons name="arrow-back" size={24} color={textColor} />
           </Pressable>
           <ThemedText type="title">Enter Details</ThemedText>
         </View>
@@ -115,9 +128,12 @@ export default function AddAccountScreen() {
           <View style={styles.inputGroup}>
             <ThemedText style={styles.label}>Issuer (e.g. Google)</ThemedText>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                { backgroundColor: inputBg, borderColor: inputBorder, color: inputColor },
+              ]}
               placeholder="Provider"
-              placeholderTextColor="#666"
+              placeholderTextColor="#999"
               value={issuer}
               onChangeText={setIssuer}
             />
@@ -128,9 +144,12 @@ export default function AddAccountScreen() {
               Account Name (e.g. bob@gmail.com)
             </ThemedText>
             <TextInput
-              style={styles.input}
+              style={[
+                  styles.input,
+                  { backgroundColor: inputBg, borderColor: inputBorder, color: inputColor },
+              ]}
               placeholder="Email or User"
-              placeholderTextColor="#666"
+              placeholderTextColor="#999"
               value={label}
               onChangeText={setLabel}
             />
@@ -139,16 +158,19 @@ export default function AddAccountScreen() {
           <View style={styles.inputGroup}>
             <ThemedText style={styles.label}>Secret Key</ThemedText>
             <TextInput
-              style={styles.input}
+              style={[
+                  styles.input,
+                  { backgroundColor: inputBg, borderColor: inputBorder, color: inputColor },
+              ]}
               placeholder="Base32 Key"
-              placeholderTextColor="#666"
+              placeholderTextColor="#999"
               value={secret}
               onChangeText={setSecret}
               autoCapitalize="characters"
             />
           </View>
 
-          <Pressable style={styles.saveBtn} onPress={handleManualSubmit}>
+          <Pressable style={[styles.saveBtn, { backgroundColor: saveBtnBg }]} onPress={handleManualSubmit}>
             <Text style={styles.saveBtnText}>Save Account</Text>
           </Pressable>
         </View>
@@ -167,14 +189,18 @@ export default function AddAccountScreen() {
 
       <View style={styles.actions}>
         <Pressable
-          style={({ pressed }) => [styles.actionBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+              styles.actionBtn, 
+              { backgroundColor: surfaceColor, borderColor },
+              pressed && { backgroundColor: iconBoxBg }
+          ]}
           onPress={startScan}
         >
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: iconBoxBg }]}>
             <Ionicons
               name="qr-code-outline"
               size={32}
-              color={Colors.dark.text}
+              color={iconColor}
             />
           </View>
           <View style={styles.btnText}>
@@ -184,19 +210,23 @@ export default function AddAccountScreen() {
           <Ionicons
             name="chevron-forward"
             size={24}
-            color={Colors.dark.textTertiary}
+            color={arrowColor}
           />
         </Pressable>
 
         <Pressable
-          style={({ pressed }) => [styles.actionBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+              styles.actionBtn, 
+              { backgroundColor: surfaceColor, borderColor },
+              pressed && { backgroundColor: iconBoxBg }
+          ]}
           onPress={() => setManualMode(true)}
         >
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: iconBoxBg }]}>
             <Ionicons
               name="keypad-outline"
               size={32}
-              color={Colors.dark.text}
+              color={iconColor}
             />
           </View>
           <View style={styles.btnText}>
@@ -206,7 +236,7 @@ export default function AddAccountScreen() {
           <Ionicons
             name="chevron-forward"
             size={24}
-            color={Colors.dark.textTertiary}
+            color={arrowColor}
           />
         </Pressable>
       </View>
@@ -218,14 +248,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 24,
-    backgroundColor: Colors.dark.background,
   },
   header: {
     marginBottom: 48,
   },
   subtitle: {
     marginTop: 8,
-    color: Colors.dark.textSecondary,
     fontSize: 16,
   },
   actions: {
@@ -234,20 +262,17 @@ const styles = StyleSheet.create({
   actionBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.dark.surface,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
   },
   pressed: {
-    backgroundColor: Colors.dark.surfaceHighlight,
+    // handled inline
   },
   iconBox: {
     width: 56,
     height: 56,
     borderRadius: 12,
-    backgroundColor: Colors.dark.surfaceHighlight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 16,
@@ -256,7 +281,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btnSub: {
-    color: Colors.dark.textSecondary,
     marginTop: 4,
   },
   cameraContainer: {
@@ -288,20 +312,15 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: Colors.dark.textSecondary,
     fontWeight: "600",
   },
   input: {
-    backgroundColor: Colors.dark.surface,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
     borderRadius: 12,
     padding: 16,
-    color: Colors.dark.text,
     fontSize: 16,
   },
   saveBtn: {
-    backgroundColor: Colors.dark.secondary,
     padding: 18,
     borderRadius: 12,
     alignItems: "center",

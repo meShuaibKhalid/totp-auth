@@ -1,15 +1,16 @@
 import {
   DarkTheme,
   DefaultTheme,
-  ThemeProvider,
+  ThemeProvider as NativeThemeProvider,
 } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { AppState, useColorScheme } from "react-native";
+import { AppState } from "react-native";
 import "react-native-reanimated";
 
 import { Colors } from "@/constants/theme";
+import { ThemeProvider, useTheme } from "@/src/context/ThemeContext";
 import * as Lock from "@/src/core/security/lock";
 import * as DB from "@/src/storage/db";
 import LockScreen from "@/src/ui/screens/LockScreen";
@@ -19,7 +20,24 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+
+
+  // We use our own ThemeContext to manage preferences
+  // but we still need to wrap everything in it first.
+  // Actually, we need to wrap the COMPONENT in the provider,
+  // but since this is the root layout, we might need a separate component or
+  // just wrap the inner part.
+  // However, we need access to `useTheme` hook INSIDE the component to get the scheme.
+  // So we should split this into a wrapper.
+  return (
+    <ThemeProvider>
+      <RootLayoutNav />
+    </ThemeProvider>
+  );
+}
+
+function RootLayoutNav() {
+  const { colorScheme } = useTheme();
   const [isReady, setIsReady] = useState(false);
   const [isLocked, setIsLocked] = useState(true);
   const appState = useRef(AppState.currentState);
@@ -44,14 +62,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextAppState) => {
-      // Handle Auto-Lock logic from core
       Lock.handleAppStateChange(nextAppState);
-
-      // Update local state to reflect core state
       if (nextAppState === "active") {
         setIsLocked(Lock.getIsLocked());
       }
-
       appState.current = nextAppState;
     });
 
@@ -61,10 +75,9 @@ export default function RootLayout() {
   }, []);
 
   if (!isReady) {
-    return null; // Or a Splash Screen (Splash is handled by Expo natively usually)
+    return null;
   }
 
-  // Override Theme with our custom colors
   const MyDarkTheme = {
     ...DarkTheme,
     colors: {
@@ -92,7 +105,7 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? MyDarkTheme : MyLightTheme}>
+    <NativeThemeProvider value={colorScheme === "dark" ? MyDarkTheme : MyLightTheme}>
       {isLocked ? (
         <LockScreen
           onUnlock={() => {
@@ -110,6 +123,6 @@ export default function RootLayout() {
         </Stack>
       )}
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-    </ThemeProvider>
+    </NativeThemeProvider>
   );
 }
